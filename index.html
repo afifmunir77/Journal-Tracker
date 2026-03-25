@@ -327,6 +327,48 @@ body::before{
 @keyframes fadeSlide{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .j-card{animation:fadeSlide .3s ease both}
 
+/* CALENDAR VIEW STYLES */
+.calendar-nav{display:flex;align-items:center;justify-content:center;gap:30px;margin-bottom:20px}
+.cal-month-title{font-family:'Cormorant Garamond',serif;font-size:24px;color:var(--cream2);min-width:160px;text-align:center}
+.cal-nav-btn{
+  background:var(--bg3);border:0.5px solid var(--border2);color:var(--gold);
+  border-radius:4px;padding:4px 12px;cursor:pointer;font-size:18px;transition:all .15s;
+}
+.cal-nav-btn:hover{background:var(--bg4);border-color:var(--gold)}
+
+.calendar-container{background:var(--bg2);border:0.5px solid var(--border);border-radius:12px;overflow:hidden}
+.calendar-weekdays{
+  display:grid;grid-template-columns:repeat(7,1fr);
+  background:var(--bg3);border-bottom:0.5px solid var(--border);
+  font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);
+  text-align:center;padding:10px 0;text-transform:uppercase;letter-spacing:.1em;
+}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);grid-auto-rows:minmax(100px, auto)}
+.cal-day{
+  border-right:0.5px solid var(--border);border-bottom:0.5px solid var(--border);
+  padding:8px;position:relative;min-height:100px;
+}
+.cal-day:nth-child(7n){border-right:none}
+.cal-day.prev-month, .cal-day.next-month{background:rgba(12,21,32,.4);color:rgba(106,128,153,.3)}
+.cal-day.today{background:rgba(201,148,58,.04)}
+.cal-day.today .cal-day-n{color:var(--gold2);font-weight:600}
+
+.cal-day-n{font-family:'DM Mono',monospace;font-size:12px;color:var(--muted2);margin-bottom:6px}
+
+.cal-events{display:flex;flex-direction:column;gap:3px}
+.cal-event{
+  font-size:9.5px;padding:3px 6px;border-radius:4px;
+  background:var(--bg3);border-left:2px solid var(--gold);
+  color:var(--cream);line-height:1.2;
+  cursor:pointer;transition:all .15s;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.cal-event:hover{background:var(--bg4);transform:translateX(2px)}
+.cal-event.q1{border-left-color:var(--q1color)}
+.cal-event.q2{border-left-color:var(--q2color)}
+.cal-event.q3{border-left-color:var(--q3color)}
+.cal-event.urgent{border-left-color:var(--red2);background:rgba(192,57,43,.1)}
+
 /* SCROLLBAR */
 ::-webkit-scrollbar{width:6px}
 ::-webkit-scrollbar-track{background:var(--bg)}
@@ -391,6 +433,14 @@ body::before{
         <button class="bk-toggle" id="bkFilter">☆ Bookmarked</button>
       </div>
       <div class="divider-v"></div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">View</span>
+        <div class="tier-pills" id="viewPills">
+          <button class="tier-pill active" data-view="list">List</button>
+          <button class="tier-pill" data-view="calendar">Calendar</button>
+        </div>
+      </div>
+      <div class="divider-v"></div>
       <div class="ctrl-group" style="flex:1;min-width:160px">
         <div class="search-wrap" style="width:100%">
           <div class="search-icon"></div>
@@ -408,6 +458,21 @@ body::before{
 
   <!-- JOURNAL LIST -->
   <div class="journal-list" id="journalList"></div>
+
+  <!-- CALENDAR VIEW -->
+  <div id="calendarView" style="display:none">
+    <div class="calendar-nav">
+      <button id="prevMonth" class="cal-nav-btn">&larr;</button>
+      <h2 id="currentMonthLabel" class="cal-month-title">Month Year</h2>
+      <button id="nextMonth" class="cal-nav-btn">&rarr;</button>
+    </div>
+    <div class="calendar-container">
+      <div class="calendar-weekdays">
+        <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+      </div>
+      <div id="calendarGrid" class="calendar-grid"></div>
+    </div>
+  </div>
 
   <!-- FOOTER -->
   <div class="footer">
@@ -475,11 +540,14 @@ const DATA = [
 
 let bookmarks = JSON.parse(localStorage.getItem('jtracker_bk')||'[]');
 let activeTier = 'all';
+let activeView = 'list';
 let noFeeOnly = false;
 let showBookmarked = false;
 let sortBy = 'deadline';
 let searchQ = '';
 let openId = null;
+
+let currentCalDate = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1);
 
 function saveBookmarks(){localStorage.setItem('jtracker_bk',JSON.stringify(bookmarks))}
 
@@ -564,7 +632,20 @@ function renderList(){
   const hasFilter=activeTier!=='all'||noFeeOnly||showBookmarked||searchQ;
   ct.innerHTML='Showing <strong>'+data.length+'</strong> of '+DATA.length+' outlets';
   cb.style.display=hasFilter?'inline-block':'none';
+
   const list=document.getElementById('journalList');
+  const cal=document.getElementById('calendarView');
+
+  if(activeView==='calendar'){
+    list.style.display='none';
+    cal.style.display='block';
+    renderCalendar();
+    return;
+  }
+
+  list.style.display='flex';
+  cal.style.display='none';
+
   if(!data.length){
     list.innerHTML='<div class="empty"><div class="empty-glyph">∅</div><div class="empty-msg">No journals match the current filters.</div></div>';
     return;
@@ -655,11 +736,98 @@ function renderList(){
 document.getElementById('tierPills').addEventListener('click',e=>{
   const btn=e.target.closest('.tier-pill');
   if(!btn) return;
-  document.querySelectorAll('.tier-pill').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('#tierPills .tier-pill').forEach(b=>b.classList.remove('active'));
   btn.classList.add('active');
   activeTier=btn.dataset.tier;
   renderList();
 });
+
+// View pills
+document.getElementById('viewPills').addEventListener('click',e=>{
+  const btn=e.target.closest('.tier-pill');
+  if(!btn) return;
+  document.querySelectorAll('#viewPills .tier-pill').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  activeView=btn.dataset.view;
+  renderList();
+});
+
+// Calendar Navigation
+document.getElementById('prevMonth').addEventListener('click',()=>{
+  currentCalDate.setMonth(currentCalDate.getMonth()-1);
+  renderCalendar();
+});
+document.getElementById('nextMonth').addEventListener('click',()=>{
+  currentCalDate.setMonth(currentCalDate.getMonth()+1);
+  renderCalendar();
+});
+
+function renderCalendar(){
+  const data = getFiltered().filter(j => j.deadline !== 'rolling');
+  const grid = document.getElementById('calendarGrid');
+  const label = document.getElementById('currentMonthLabel');
+
+  const year = currentCalDate.getFullYear();
+  const month = currentCalDate.getMonth();
+
+  label.textContent = new Intl.DateTimeFormat('en-US',{month:'long',year:'numeric'}).format(currentCalDate);
+
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const prevDaysInMonth = new Date(year, month, 0).getDate();
+
+  let html = '';
+
+  // Prev month days
+  for(let i=firstDay-1; i>=0; i--){
+    html += `<div class="cal-day prev-month"><div class="cal-day-n">${prevDaysInMonth-i}</div></div>`;
+  }
+
+  // Current month days
+  for(let i=1; i<=daysInMonth; i++){
+    const d = new Date(year, month, i);
+    const isToday = d.toDateString() === TODAY.toDateString();
+    const dStr = `${year}-${String(month+1).padStart(2,'0')}-${String(i).padStart(2,'0')}`;
+    const dayEvents = data.filter(j => j.deadline === dStr);
+
+    html += `<div class="cal-day${isToday?' today':''}">
+      <div class="cal-day-n">${i}</div>
+      <div class="cal-events">
+        ${dayEvents.map(j => {
+          const dl=daysLeft(parseDate(j.deadline));
+          const uc=urgencyClass(dl);
+          const tCls = j.tier.includes('Q1')?'q1':j.tier.includes('Q2')?'q2':'q3';
+          return `<div class="cal-event ${tCls}${uc==='hot'?' urgent':''}" data-id="${j.id}" title="${j.name}">
+            ${j.name}
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }
+
+  // Next month days
+  const remainingCells = 42 - (firstDay + daysInMonth);
+  for(let i=1; i<=remainingCells; i++){
+    html += `<div class="cal-day next-month"><div class="cal-day-n">${i}</div></div>`;
+  }
+
+  grid.innerHTML = html;
+
+  grid.querySelectorAll('.cal-event').forEach(el => {
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openId = +el.dataset.id;
+      activeView = 'list';
+      document.querySelectorAll('#viewPills .tier-pill').forEach(b=>b.classList.remove('active'));
+      document.querySelector('[data-view="list"]').classList.add('active');
+      renderList();
+      setTimeout(() => {
+        const target = document.querySelector(`.j-card[data-id="${openId}"]`);
+        if(target) target.scrollIntoView({behavior:'smooth', block:'center'});
+      }, 50);
+    });
+  });
+}
 
 // Fee toggle
 document.getElementById('feeToggleWrap').addEventListener('click',()=>{
@@ -691,7 +859,7 @@ document.getElementById('searchBox').addEventListener('input',e=>{
 // Clear
 document.getElementById('clearBtn').addEventListener('click',()=>{
   activeTier='all';noFeeOnly=false;showBookmarked=false;searchQ='';sortBy='deadline';
-  document.querySelectorAll('.tier-pill').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('#tierPills .tier-pill').forEach(b=>b.classList.remove('active'));
   document.querySelector('[data-tier="all"]').classList.add('active');
   document.getElementById('feeTrack').classList.remove('on');
   document.getElementById('bkFilter').classList.remove('active');
