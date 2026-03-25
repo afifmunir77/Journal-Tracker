@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Journal Submission Tracker — Afif Ibn Munir</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=DM+Mono:wght@300;400;500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0c1520;
+  --bg2:#101d2e;
+  --bg3:#152438;
+  --bg4:#1a2d47;
+  --gold:#c9943a;
+  --gold2:#e8b84b;
+  --gold3:#f5d070;
+  --cream:#e8dfc8;
+  --cream2:#f0e8d4;
+  --muted:#6a8099;
+  --muted2:#8aaabb;
+  --border:#1e3552;
+  --border2:#253f5e;
+  --red:#c0392b;
+  --red2:#e05050;
+  --amber:#d4820a;
+  --amber2:#f0a020;
+  --green:#287a54;
+  --green2:#3cb874;
+  --blue:#1a6090;
+  --blue2:#4baad8;
+  --q1color:#c9943a;
+  --q2color:#4baad8;
+  --q3color:#6a8099;
+}
+
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--cream);font-family:'Outfit',sans-serif;font-weight:300;line-height:1.6;min-height:100vh;overflow-x:hidden}
+
+/* NOISE TEXTURE OVERLAY */
+body::before{
+  content:'';position:fixed;inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events:none;z-index:0;opacity:.6;
+}
+
+.wrap{max-width:1100px;margin:0 auto;padding:40px 24px;position:relative;z-index:1}
+
+/* MASTHEAD */
+.masthead{
+  border-bottom:1px solid var(--border2);
+  padding-bottom:28px;margin-bottom:32px;
+  display:grid;grid-template-columns:1fr auto;align-items:end;gap:20px;
+}
+.masthead-left{}
+.eyebrow{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.18em;color:var(--gold);text-transform:uppercase;margin-bottom:10px}
+.site-title{font-family:'Cormorant Garamond',serif;font-size:clamp(28px,4vw,46px);font-weight:500;color:var(--cream2);line-height:1.1;letter-spacing:.01em}
+.site-title em{color:var(--gold2);font-style:italic}
+.site-sub{font-size:13px;color:var(--muted2);margin-top:8px;font-weight:300}
+.masthead-right{text-align:right}
+.date-chip{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);background:var(--bg3);border:0.5px solid var(--border2);border-radius:4px;padding:5px 10px;display:inline-block}
+
+/* STATS BAR */
+.stats-bar{
+  display:grid;grid-template-columns:repeat(5,1fr);gap:10px;
+  margin-bottom:28px;
+}
+.stat{
+  background:var(--bg2);border:0.5px solid var(--border);
+  border-radius:8px;padding:14px 12px;text-align:center;
+  transition:border-color .2s;
+}
+.stat:hover{border-color:var(--border2)}
+.stat-n{font-family:'Cormorant Garamond',serif;font-size:32px;font-weight:600;line-height:1;color:var(--cream2)}
+.stat-n.gold{color:var(--gold2)}
+.stat-n.blue{color:var(--blue2)}
+.stat-n.red{color:var(--red2)}
+.stat-n.green{color:var(--green2)}
+.stat-l{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-top:5px;font-family:'DM Mono',monospace}
+
+/* CONTROLS */
+.controls-panel{
+  background:var(--bg2);border:0.5px solid var(--border);border-radius:10px;
+  padding:18px 20px;margin-bottom:20px;
+}
+.controls-row{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.ctrl-group{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ctrl-label{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.divider-v{width:1px;height:24px;background:var(--border2);flex-shrink:0}
+
+/* TIER BUTTONS */
+.tier-pills{display:flex;gap:5px}
+.tier-pill{
+  padding:5px 13px;border-radius:20px;
+  border:0.5px solid var(--border2);
+  background:transparent;color:var(--muted2);
+  font-size:11px;font-weight:500;cursor:pointer;
+  font-family:'Outfit',sans-serif;
+  transition:all .18s;white-space:nowrap;
+}
+.tier-pill:hover{border-color:var(--gold);color:var(--gold)}
+.tier-pill.active[data-tier="all"]{border-color:var(--cream);color:var(--cream);background:rgba(232,216,200,.08)}
+.tier-pill.active[data-tier="Q1"]{border-color:var(--q1color);color:var(--q1color);background:rgba(201,148,58,.1)}
+.tier-pill.active[data-tier="Q2"]{border-color:var(--q2color);color:var(--q2color);background:rgba(75,170,216,.1)}
+.tier-pill.active[data-tier="Q3"]{border-color:var(--q3color);color:var(--q3color);background:rgba(106,128,153,.15)}
+
+/* SEARCH */
+.search-wrap{position:relative;flex:1;min-width:180px}
+.search-icon{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:13px;height:13px;border:1.5px solid var(--muted);border-radius:50%;pointer-events:none}
+.search-icon::after{content:'';position:absolute;bottom:-3px;right:-3px;width:5px;height:1.5px;background:var(--muted);transform:rotate(45deg);transform-origin:right center}
+.search-inp{
+  width:100%;background:var(--bg3);border:0.5px solid var(--border2);
+  border-radius:6px;color:var(--cream);
+  padding:7px 10px 7px 32px;font-size:12px;
+  font-family:'Outfit',sans-serif;outline:none;
+  transition:border-color .15s;
+}
+.search-inp::placeholder{color:var(--muted)}
+.search-inp:focus{border-color:var(--gold)}
+
+/* SELECT */
+.ctrl-select{
+  background:var(--bg3);border:0.5px solid var(--border2);
+  border-radius:6px;color:var(--cream);
+  padding:7px 10px;font-size:12px;
+  font-family:'Outfit',sans-serif;outline:none;
+  cursor:pointer;transition:border-color .15s;
+}
+.ctrl-select:focus{border-color:var(--gold)}
+.ctrl-select option{background:var(--bg3)}
+
+/* FEE TOGGLE */
+.toggle-wrap{display:flex;align-items:center;gap:7px;cursor:pointer;user-select:none}
+.toggle-track{
+  width:34px;height:18px;border-radius:9px;
+  border:0.5px solid var(--border2);background:transparent;
+  position:relative;transition:all .18s;cursor:pointer;
+}
+.toggle-track.on{background:var(--gold);border-color:var(--gold)}
+.toggle-knob{
+  width:12px;height:12px;border-radius:50%;
+  background:var(--muted);
+  position:absolute;top:2px;left:2px;
+  transition:all .18s;
+}
+.toggle-track.on .toggle-knob{left:18px;background:var(--bg)}
+.toggle-label{font-size:11px;color:var(--muted2);font-family:'DM Mono',monospace;cursor:pointer}
+
+/* BOOKMARK TOGGLE */
+.bk-toggle{
+  padding:5px 13px;border-radius:6px;border:0.5px solid var(--border2);
+  background:transparent;color:var(--muted2);font-size:11px;
+  font-family:'DM Mono',monospace;cursor:pointer;transition:all .18s;
+  white-space:nowrap;
+}
+.bk-toggle:hover{border-color:var(--gold2);color:var(--gold2)}
+.bk-toggle.active{border-color:var(--gold2);color:var(--gold2);background:rgba(232,184,75,.1)}
+
+/* COUNT LINE */
+.count-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px}
+.count-txt{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted)}
+.count-txt strong{color:var(--gold2)}
+.clear-btn{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);background:transparent;border:none;cursor:pointer;padding:2px 6px;border-radius:4px;transition:color .15s;letter-spacing:.05em}
+.clear-btn:hover{color:var(--red2)}
+
+/* JOURNAL CARDS */
+.journal-list{display:flex;flex-direction:column;gap:6px}
+
+.j-card{
+  background:var(--bg2);
+  border:0.5px solid var(--border);
+  border-radius:10px;
+  padding:15px 18px;
+  cursor:pointer;
+  transition:border-color .18s,background .18s,transform .1s;
+  position:relative;
+  overflow:hidden;
+}
+.j-card::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;
+  width:3px;background:transparent;
+  transition:background .18s;
+}
+.j-card:hover{border-color:var(--border2);background:var(--bg3)}
+.j-card:hover::before{background:var(--gold)}
+.j-card.urgent::before{background:var(--red2)!important}
+.j-card.urgent{border-color:rgba(192,57,43,.25)!important;background:rgba(12,15,20,.7)}
+.j-card.bookmarked::before{background:var(--gold2)!important}
+.j-card.bookmarked{border-color:rgba(201,148,58,.3)}
+
+.j-main{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.j-left{flex:1;min-width:0}
+.j-number{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);margin-bottom:3px}
+.j-name{
+  font-family:'Cormorant Garamond',serif;
+  font-size:16px;font-weight:500;
+  color:var(--cream2);line-height:1.3;
+  transition:color .15s;
+}
+.j-card:hover .j-name{color:var(--gold3)}
+.j-focus{font-size:11px;color:var(--muted2);margin-top:3px;font-weight:300}
+
+.j-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0}
+.badge-row{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+
+.badge{
+  font-size:9px;padding:3px 8px;border-radius:10px;
+  font-weight:500;letter-spacing:.05em;
+  text-transform:uppercase;
+  font-family:'DM Mono',monospace;
+  white-space:nowrap;
+}
+.badge-q1{background:rgba(201,148,58,.15);color:var(--gold2);border:0.5px solid rgba(201,148,58,.3)}
+.badge-q2{background:rgba(75,170,216,.12);color:var(--blue2);border:0.5px solid rgba(75,170,216,.3)}
+.badge-q3{background:rgba(106,128,153,.15);color:var(--muted2);border:0.5px solid rgba(106,128,153,.3)}
+.badge-q12{background:rgba(201,148,58,.1);color:var(--gold);border:0.5px solid rgba(201,148,58,.25)}
+.badge-nofee{background:rgba(39,122,84,.15);color:var(--green2);border:0.5px solid rgba(39,122,84,.3)}
+.badge-fee{background:rgba(192,57,43,.12);color:#d88080;border:0.5px solid rgba(192,57,43,.25)}
+.badge-apc{background:rgba(180,80,20,.12);color:#d4906a;border:0.5px solid rgba(180,80,20,.25)}
+.badge-bk{
+  background:rgba(201,148,58,.2);color:var(--gold2);
+  border:0.5px solid var(--gold);
+  cursor:pointer;transition:all .15s;
+  font-size:9px;padding:3px 8px;border-radius:10px;
+  font-family:'DM Mono',monospace;font-weight:500;
+  text-transform:uppercase;letter-spacing:.05em;
+  display:inline-flex;align-items:center;gap:3px;
+}
+.badge-bk.saved{background:rgba(201,148,58,.35);color:var(--gold3)}
+.badge-bk:hover{background:rgba(201,148,58,.4)}
+
+.j-deadline-row{display:flex;align-items:center;gap:7px;margin-top:8px;flex-wrap:wrap}
+.dl-label{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:.05em;text-transform:uppercase}
+.dl-date{font-size:12px;font-weight:500;font-family:'Outfit',sans-serif}
+.dl-date.rolling{color:var(--muted2)}
+.dl-date.ok{color:var(--green2)}
+.dl-date.warn{color:var(--amber2)}
+.dl-date.hot{color:var(--red2)}
+.countdown-chip{
+  font-family:'DM Mono',monospace;font-size:10px;
+  padding:2px 8px;border-radius:8px;font-weight:500;
+}
+.countdown-chip.rolling{background:rgba(106,128,153,.15);color:var(--muted2)}
+.countdown-chip.ok{background:rgba(39,122,84,.15);color:var(--green2)}
+.countdown-chip.warn{background:rgba(212,130,10,.15);color:var(--amber2)}
+.countdown-chip.hot{background:rgba(192,57,43,.18);color:var(--red2)}
+
+.urgent-tag{
+  font-family:'DM Mono',monospace;font-size:9px;
+  padding:2px 8px;border-radius:4px;
+  background:rgba(192,57,43,.2);color:var(--red2);
+  border:0.5px solid rgba(192,57,43,.4);
+  text-transform:uppercase;letter-spacing:.08em;
+}
+
+/* EXPANDED */
+.j-expand{
+  display:none;
+  margin-top:14px;
+  border-top:0.5px solid var(--border);
+  padding-top:14px;
+}
+.j-card.open .j-expand{display:block}
+
+.expand-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:12px}
+.exp-field{background:var(--bg3);border-radius:6px;padding:10px 12px;border:0.5px solid var(--border)}
+.exp-k{font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px}
+.exp-v{font-size:13px;color:var(--cream2);font-weight:400}
+.exp-v.ok{color:var(--green2)}
+.exp-v.warn{color:var(--amber2)}
+.exp-v.hot{color:var(--red2)}
+.exp-v.muted{color:var(--muted2)}
+
+.expand-actions{display:flex;gap:8px;flex-wrap:wrap}
+.action-btn{
+  padding:7px 16px;border-radius:6px;
+  font-size:12px;font-family:'Outfit',sans-serif;font-weight:400;
+  cursor:pointer;transition:all .15s;text-decoration:none;
+  display:inline-flex;align-items:center;gap:5px;
+}
+.btn-primary{
+  background:rgba(201,148,58,.15);color:var(--gold2);
+  border:0.5px solid rgba(201,148,58,.4);
+}
+.btn-primary:hover{background:rgba(201,148,58,.25);border-color:var(--gold2)}
+.btn-secondary{
+  background:transparent;color:var(--muted2);
+  border:0.5px solid var(--border2);
+}
+.btn-secondary:hover{border-color:var(--border2);color:var(--cream);background:var(--bg4)}
+
+/* EMPTY STATE */
+.empty{
+  text-align:center;padding:60px 24px;color:var(--muted);
+}
+.empty-glyph{
+  font-family:'Cormorant Garamond',serif;
+  font-size:64px;font-style:italic;
+  color:var(--border2);line-height:1;
+  margin-bottom:16px;
+}
+.empty-msg{font-size:14px;color:var(--muted2)}
+
+/* FOOTER */
+.footer{
+  margin-top:48px;padding-top:20px;
+  border-top:0.5px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;
+}
+.footer-txt{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:.06em}
+.footer-note{font-size:11px;color:var(--muted);font-style:italic;font-family:'Cormorant Garamond',serif}
+
+/* RESPONSIVE */
+@media(max-width:680px){
+  .stats-bar{grid-template-columns:repeat(3,1fr)}
+  .masthead{grid-template-columns:1fr}
+  .masthead-right{display:none}
+  .controls-row{flex-direction:column;align-items:flex-start}
+  .divider-v{display:none}
+}
+@media(max-width:440px){
+  .stats-bar{grid-template-columns:repeat(2,1fr)}
+}
+
+/* ANIMATIONS */
+@keyframes fadeSlide{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.j-card{animation:fadeSlide .3s ease both}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- MASTHEAD -->
+  <div class="masthead">
+    <div class="masthead-left">
+      <div class="eyebrow">Economics Research</div>
+      <h1 class="site-title">Journal <em>&amp;</em> Conference<br>Submission Tracker</h1>
+      <p class="site-sub">50 outlets · Scimago 2024/25 tiers · Afif Ibn Munir, EUB</p>
+    </div>
+    <div class="masthead-right">
+      <div class="date-chip" id="datechip">As of —</div>
+    </div>
+  </div>
+
+  <!-- STATS BAR -->
+  <div class="stats-bar">
+    <div class="stat"><div class="stat-n" id="s-total">50</div><div class="stat-l">Outlets</div></div>
+    <div class="stat"><div class="stat-n blue" id="s-q1">—</div><div class="stat-l">Q1 Journals</div></div>
+    <div class="stat"><div class="stat-n green" id="s-nofee">—</div><div class="stat-l">No Fee</div></div>
+    <div class="stat"><div class="stat-n red" id="s-urgent">—</div><div class="stat-l">Due ≤ 30 d</div></div>
+    <div class="stat"><div class="stat-n gold" id="s-saved">0</div><div class="stat-l">Bookmarked</div></div>
+  </div>
+
+  <!-- CONTROLS -->
+  <div class="controls-panel">
+    <div class="controls-row">
+      <div class="ctrl-group">
+        <span class="ctrl-label">Tier</span>
+        <div class="tier-pills" id="tierPills">
+          <button class="tier-pill active" data-tier="all">All</button>
+          <button class="tier-pill" data-tier="Q1">Q1</button>
+          <button class="tier-pill" data-tier="Q2">Q2</button>
+          <button class="tier-pill" data-tier="Q3">Q3</button>
+        </div>
+      </div>
+      <div class="divider-v"></div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">Sort</span>
+        <select class="ctrl-select" id="sortSel">
+          <option value="deadline">Deadline (soonest)</option>
+          <option value="tier">Tier (Q1 first)</option>
+          <option value="name">Name (A–Z)</option>
+        </select>
+      </div>
+      <div class="divider-v"></div>
+      <div class="ctrl-group">
+        <div class="toggle-wrap" id="feeToggleWrap">
+          <div class="toggle-track" id="feeTrack"><div class="toggle-knob"></div></div>
+          <span class="toggle-label">No fee only</span>
+        </div>
+      </div>
+      <div class="divider-v"></div>
+      <div class="ctrl-group">
+        <button class="bk-toggle" id="bkFilter">☆ Bookmarked</button>
+      </div>
+      <div class="divider-v"></div>
+      <div class="ctrl-group" style="flex:1;min-width:160px">
+        <div class="search-wrap" style="width:100%">
+          <div class="search-icon"></div>
+          <input class="search-inp" id="searchBox" type="text" placeholder="Search journals, focus areas…">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- COUNT BAR -->
+  <div class="count-bar">
+    <span class="count-txt" id="countTxt"></span>
+    <button class="clear-btn" id="clearBtn" style="display:none">✕ clear filters</button>
+  </div>
+
+  <!-- JOURNAL LIST -->
+  <div class="journal-list" id="journalList"></div>
+
+  <!-- FOOTER -->
+  <div class="footer">
+    <span class="footer-txt">All deadlines on or after March 25, 2026 · Verify all details directly before submitting</span>
+    <span class="footer-note">Tiers per Scimago 2024/25 rankings</span>
+  </div>
+
+</div>
+
+<script>
+const TODAY = new Date('2026-03-25');
+
+const DATA = [
+  {id:1,name:"Journal of Research in Economics (JORE)",tier:"Q3",focus:"General economics",deadline:"2026-08-15",link:"https://ikf.marmara.edu.tr/en/research/call-for-papers",fee:"No fee"},
+  {id:2,name:"Theoretical and Practical Research in Economic Fields",tier:"Q3",focus:"Economic fields",deadline:"2026-05-01",link:"https://journals.aserspublishing.eu/tpref",fee:"APC"},
+  {id:3,name:"Economic and Business Review",tier:"Q3",focus:"Economics & business",deadline:"2026-06-01",link:"https://www.ebrjournal.net",fee:"No fee"},
+  {id:4,name:"Equilibrium. Quarterly Journal of Economics & Economic Policy",tier:"Q1/Q2",focus:"Economics & policy",deadline:"rolling",link:"https://rsisinternational.org",fee:"No fee"},
+  {id:5,name:"Oeconomia Copernicana",tier:"Q1",focus:"Applied economics",deadline:"2026-07-01",link:"",fee:"Possible fee"},
+  {id:6,name:"ACM EC'26",tier:"Q1",focus:"Computational economics",deadline:"2026-04-25",link:"https://ec26.sigecom.org",fee:"Conf fee"},
+  {id:7,name:"Journal of Economic Geography (SI proposal)",tier:"Q1",focus:"Economic geography",deadline:"2026-05-01",link:"https://academic.oup.com/joeg",fee:"No fee"},
+  {id:8,name:"Intl Journal of Research & Innovation (SI Econ)",tier:"Q3",focus:"Economics impacts",deadline:"2026-04-03",link:"https://rsisinternational.org",fee:"$ fee"},
+  {id:9,name:"EBES Conference (Springer Scopus)",tier:"Q2",focus:"Economics & finance",deadline:"2026-09-16",link:"https://www.ebesweb.org",fee:"Conf fee"},
+  {id:10,name:"SERIEs",tier:"Q1",focus:"Applied macro",deadline:"rolling",link:"https://link.springer.com/journal/13209",fee:"No fee"},
+  {id:11,name:"RUDN Journal of Economics",tier:"Q3",focus:"Global economics",deadline:"2026-08-01",link:"https://journals.rudn.ru/economics",fee:"No fee"},
+  {id:12,name:"Journal of Economic Behavior & Organization",tier:"Q1",focus:"Behavioral economics",deadline:"rolling",link:"https://www.sciencedirect.com/journal/journal-of-economic-behavior-and-organization",fee:"No fee"},
+  {id:13,name:"Advances in Financial Economics",tier:"Q2",focus:"Financial economics",deadline:"2026-12-31",link:"",fee:"No fee"},
+  {id:14,name:"Economic Journal of Emerging Markets",tier:"Q3",focus:"Emerging markets",deadline:"rolling",link:"https://journal.uii.ac.id/JEP",fee:"No fee"},
+  {id:15,name:"Journal of Asian Business & Economic Studies",tier:"Q2",focus:"Asia business & economics",deadline:"2026-07-01",link:"",fee:"Conf fee"},
+  {id:16,name:"Quantitative Economics",tier:"Q1",focus:"Quantitative methods",deadline:"2026-09-01",link:"https://onlinelibrary.wiley.com/journal/17597371",fee:"No fee"},
+  {id:17,name:"Review of Economic Dynamics",tier:"Q1",focus:"Dynamic models",deadline:"rolling",link:"https://www.sciencedirect.com/journal/review-of-economic-dynamics",fee:"No fee"},
+  {id:18,name:"Journal of Economic Theory",tier:"Q1",focus:"Economic theory",deadline:"2026-08-01",link:"https://www.sciencedirect.com/journal/journal-of-economic-theory",fee:"No fee"},
+  {id:19,name:"Economic Analysis and Policy",tier:"Q1",focus:"Policy analysis",deadline:"rolling",link:"",fee:"APC?"},
+  {id:20,name:"Economics (MDPI)",tier:"Q2",focus:"General economics",deadline:"rolling",link:"https://www.mdpi.com/journal/economics",fee:"APC"},
+  {id:21,name:"Journal of Economic Surveys",tier:"Q1",focus:"Survey articles",deadline:"rolling",link:"",fee:"No fee"},
+  {id:22,name:"Economic Modelling",tier:"Q1",focus:"Economic modelling",deadline:"rolling",link:"https://www.sciencedirect.com/journal/economic-modelling",fee:"APC"},
+  {id:23,name:"Empirical Economics",tier:"Q1",focus:"Empirical methods",deadline:"rolling",link:"https://link.springer.com/journal/1681",fee:"APC"},
+  {id:24,name:"Computational Economics",tier:"Q2",focus:"Computational economics",deadline:"2026-09-01",link:"https://link.springer.com/journal/10614",fee:"APC"},
+  {id:25,name:"Economic Systems",tier:"Q2",focus:"Economic systems",deadline:"rolling",link:"https://www.sciencedirect.com/journal/economic-systems",fee:"APC"},
+  {id:26,name:"Economics of Change & Restructuring",tier:"Q1",focus:"Structural change",deadline:"rolling",link:"",fee:"APC"},
+  {id:27,name:"Journal of Evolutionary Economics",tier:"Q1",focus:"Evolutionary economics",deadline:"rolling",link:"",fee:"No fee"},
+  {id:28,name:"Industrial & Corporate Change",tier:"Q1",focus:"Innovation economics",deadline:"rolling",link:"",fee:"No fee"},
+  {id:29,name:"Journal of Comparative Economics",tier:"Q1",focus:"Comparative systems",deadline:"rolling",link:"",fee:"No fee"},
+  {id:30,name:"Eastern European Economics",tier:"Q2",focus:"Eastern European economics",deadline:"rolling",link:"",fee:"No fee"},
+  {id:31,name:"Post-Communist Economies",tier:"Q2",focus:"Transition economics",deadline:"rolling",link:"",fee:"No fee"},
+  {id:32,name:"Economics of Transition",tier:"Q2",focus:"Transition economics",deadline:"rolling",link:"",fee:"No fee"},
+  {id:33,name:"Comparative Economic Studies",tier:"Q2",focus:"Comparative economics",deadline:"rolling",link:"",fee:"No fee"},
+  {id:34,name:"Europe-Asia Studies",tier:"Q2",focus:"Eurasian economics",deadline:"rolling",link:"",fee:"No fee"},
+  {id:35,name:"Emerging Markets Finance",tier:"Q2",focus:"Emerging markets finance",deadline:"rolling",link:"",fee:"No fee"},
+  {id:36,name:"Journal of Asia-Pacific Economy",tier:"Q2",focus:"APAC economics",deadline:"rolling",link:"",fee:"No fee"},
+  {id:37,name:"Singapore Economic Review",tier:"Q2",focus:"SE Asia economics",deadline:"rolling",link:"",fee:"No fee"},
+  {id:38,name:"China Economic Review",tier:"Q1",focus:"China economics",deadline:"rolling",link:"",fee:"APC"},
+  {id:39,name:"Journal of Chinese Economic & Business Studies",tier:"Q2",focus:"China business",deadline:"rolling",link:"",fee:"No fee"},
+  {id:40,name:"Journal of Macroeconomics",tier:"Q1",focus:"Macroeconomics",deadline:"rolling",link:"",fee:"APC"},
+  {id:41,name:"Macroeconomic Dynamics",tier:"Q1",focus:"Macro dynamics",deadline:"rolling",link:"",fee:"No fee"},
+  {id:42,name:"Journal of International Money & Finance",tier:"Q1",focus:"International finance",deadline:"rolling",link:"",fee:"APC"},
+  {id:43,name:"World Economy",tier:"Q1",focus:"Global trade",deadline:"rolling",link:"",fee:"No fee"},
+  {id:44,name:"Journal of Development Economics",tier:"Q1",focus:"Development economics",deadline:"rolling",link:"",fee:"No fee"},
+  {id:45,name:"Economic Development & Cultural Change",tier:"Q1",focus:"Economic development",deadline:"rolling",link:"",fee:"No fee"},
+  {id:46,name:"Journal of Public Economics",tier:"Q1",focus:"Public finance",deadline:"rolling",link:"",fee:"APC"},
+  {id:47,name:"Journal of Monetary Economics",tier:"Q1",focus:"Monetary policy",deadline:"rolling",link:"",fee:"No fee"},
+  {id:48,name:"Review of Economics & Statistics",tier:"Q1",focus:"Empirical economics",deadline:"rolling",link:"",fee:"No fee"},
+  {id:49,name:"Journal of Labor Economics",tier:"Q1",focus:"Labor markets",deadline:"rolling",link:"",fee:"No fee"},
+  {id:50,name:"Journal of Human Resources",tier:"Q1",focus:"Human capital",deadline:"rolling",link:"",fee:"No fee"}
+];
+
+let bookmarks = JSON.parse(localStorage.getItem('jtracker_bk')||'[]');
+let activeTier = 'all';
+let noFeeOnly = false;
+let showBookmarked = false;
+let sortBy = 'deadline';
+let searchQ = '';
+let openId = null;
+
+function saveBookmarks(){localStorage.setItem('jtracker_bk',JSON.stringify(bookmarks))}
+
+function parseDate(s){
+  if(!s||s==='rolling') return null;
+  const p=s.split('-');
+  return new Date(+p[0],+p[1]-1,+p[2]);
+}
+function daysLeft(d){
+  if(!d) return null;
+  return Math.ceil((d-TODAY)/(864e5));
+}
+function urgencyClass(days){
+  if(days===null) return 'rolling';
+  if(days<0) return 'passed';
+  if(days<=30) return 'hot';
+  if(days<=90) return 'warn';
+  return 'ok';
+}
+function fmtDate(s){
+  if(s==='rolling') return 'Rolling / open';
+  const d=parseDate(s);
+  return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+}
+function countdownTxt(days){
+  if(days===null) return 'Open rolling';
+  if(days<0) return 'Deadline passed';
+  if(days===0) return 'Due today!';
+  if(days===1) return '1 day left';
+  return days+' days left';
+}
+function feeBadge(fee){
+  if(fee==='No fee') return '<span class="badge badge-nofee">No fee</span>';
+  if(fee==='APC') return '<span class="badge badge-apc">APC</span>';
+  if(fee==='Conf fee') return '<span class="badge badge-fee">Conf fee</span>';
+  return '<span class="badge badge-fee">'+fee+'</span>';
+}
+function tierBadge(tier){
+  const cls = tier.includes('Q1/Q2')?'badge-q12':
+    tier.includes('Q1')?'badge-q1':
+    tier.includes('Q2')?'badge-q2':'badge-q3';
+  return '<span class="badge '+cls+'">'+tier+'</span>';
+}
+function tierSort(t){
+  if(t.includes('Q1')) return 1;
+  if(t.includes('Q2')) return 2;
+  return 3;
+}
+function isNoFee(fee){return fee==='No fee'}
+
+function getFiltered(){
+  let d=[...DATA];
+  if(activeTier!=='all') d=d.filter(j=>j.tier.includes(activeTier));
+  if(noFeeOnly) d=d.filter(j=>isNoFee(j.fee));
+  if(showBookmarked) d=d.filter(j=>bookmarks.includes(j.id));
+  if(searchQ) d=d.filter(j=>j.name.toLowerCase().includes(searchQ)||j.focus.toLowerCase().includes(searchQ));
+  d.sort((a,b)=>{
+    if(sortBy==='tier') return tierSort(a.tier)-tierSort(b.tier);
+    if(sortBy==='name') return a.name.localeCompare(b.name);
+    const da=parseDate(a.deadline), db=parseDate(b.deadline);
+    if(!da&&!db) return 0;
+    if(!da) return 1; if(!db) return -1;
+    return da-db;
+  });
+  return d;
+}
+
+function renderStats(){
+  const q1=DATA.filter(j=>j.tier.includes('Q1')).length;
+  const nf=DATA.filter(j=>isNoFee(j.fee)).length;
+  const urg=DATA.filter(j=>{const d=parseDate(j.deadline);const dl=daysLeft(d);return dl!==null&&dl>=0&&dl<=30;}).length;
+  document.getElementById('s-q1').textContent=q1;
+  document.getElementById('s-nofee').textContent=nf;
+  document.getElementById('s-urgent').textContent=urg;
+  document.getElementById('s-saved').textContent=bookmarks.length;
+}
+
+function renderList(){
+  const data=getFiltered();
+  const ct=document.getElementById('countTxt');
+  const cb=document.getElementById('clearBtn');
+  const hasFilter=activeTier!=='all'||noFeeOnly||showBookmarked||searchQ;
+  ct.innerHTML='Showing <strong>'+data.length+'</strong> of '+DATA.length+' outlets';
+  cb.style.display=hasFilter?'inline-block':'none';
+  const list=document.getElementById('journalList');
+  if(!data.length){
+    list.innerHTML='<div class="empty"><div class="empty-glyph">∅</div><div class="empty-msg">No journals match the current filters.</div></div>';
+    return;
+  }
+  list.innerHTML=data.map((j,idx)=>{
+    const d=parseDate(j.deadline);
+    const dl=daysLeft(d);
+    const uc=urgencyClass(dl);
+    const isBk=bookmarks.includes(j.id);
+    const isUrgent=dl!==null&&dl>=0&&dl<=30;
+    const isOpen=openId===j.id;
+    const dlTxt=fmtDate(j.deadline);
+    const ctTxt=countdownTxt(dl);
+    const urgBadge=isUrgent?'<span class="urgent-tag">Urgent</span>':'';
+
+    let expDlColor='muted';
+    if(uc==='ok') expDlColor='ok';
+    else if(uc==='warn') expDlColor='warn';
+    else if(uc==='hot') expDlColor='hot';
+
+    return `<div class="j-card${isUrgent?' urgent':''}${isBk?' bookmarked':''}${isOpen?' open':''}" data-id="${j.id}" style="animation-delay:${Math.min(idx,20)*0.02}s">
+      <div class="j-main">
+        <div class="j-left">
+          <div class="j-number">#${String(j.id).padStart(2,'0')}</div>
+          <div class="j-name">${j.name}</div>
+          <div class="j-focus">${j.focus}</div>
+        </div>
+        <div class="j-right">
+          <div class="badge-row">
+            ${tierBadge(j.tier)}
+            ${feeBadge(j.fee)}
+            <span class="badge-bk${isBk?' saved':''}" data-bk="${j.id}">${isBk?'★ saved':'☆ save'}</span>
+          </div>
+        </div>
+      </div>
+      <div class="j-deadline-row">
+        <span class="dl-label">Deadline</span>
+        <span class="dl-date ${uc}">${dlTxt}</span>
+        <span class="countdown-chip ${uc}">${ctTxt}</span>
+        ${urgBadge}
+      </div>
+      <div class="j-expand">
+        <div class="expand-grid">
+          <div class="exp-field"><div class="exp-k">Tier</div><div class="exp-v">${j.tier} — Scimago 2024/25</div></div>
+          <div class="exp-field"><div class="exp-k">Focus area</div><div class="exp-v">${j.focus}</div></div>
+          <div class="exp-field"><div class="exp-k">Submission deadline</div><div class="exp-v ${expDlColor}">${dlTxt}</div></div>
+          <div class="exp-field"><div class="exp-k">Countdown</div><div class="exp-v ${expDlColor}">${ctTxt}</div></div>
+          <div class="exp-field"><div class="exp-k">Fee / payment</div><div class="exp-v">${j.fee}</div></div>
+        </div>
+        <div class="expand-actions">
+          ${j.link?`<a class="action-btn btn-primary" href="${j.link}" target="_blank">Open journal page →</a>`:'<span style="font-size:11px;color:var(--muted);padding:7px 0">No link stored</span>'}
+          <button class="action-btn btn-secondary bk-action" data-id="${j.id}">${isBk?'★ Remove bookmark':'☆ Bookmark this journal'}</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  list.querySelectorAll('.j-card').forEach(card=>{
+    card.addEventListener('click',e=>{
+      if(e.target.closest('.badge-bk')||e.target.closest('.bk-action')||e.target.tagName==='A') return;
+      const id=+card.dataset.id;
+      openId=openId===id?null:id;
+      renderList();
+    });
+  });
+  list.querySelectorAll('.badge-bk, .bk-action').forEach(el=>{
+    el.addEventListener('click',e=>{
+      e.stopPropagation();
+      const id=+el.dataset.bk||+el.dataset.id;
+      const idx=bookmarks.indexOf(id);
+      if(idx>-1) bookmarks.splice(idx,1);
+      else bookmarks.push(id);
+      saveBookmarks();
+      renderStats();
+      renderList();
+    });
+  });
+}
+
+// Date chip
+(function(){
+  const d=TODAY;
+  const s=d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'long',year:'numeric'});
+  document.getElementById('datechip').textContent=s;
+})();
+
+// Tier pills
+document.getElementById('tierPills').addEventListener('click',e=>{
+  const btn=e.target.closest('.tier-pill');
+  if(!btn) return;
+  document.querySelectorAll('.tier-pill').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  activeTier=btn.dataset.tier;
+  renderList();
+});
+
+// Fee toggle
+document.getElementById('feeToggleWrap').addEventListener('click',()=>{
+  noFeeOnly=!noFeeOnly;
+  document.getElementById('feeTrack').classList.toggle('on',noFeeOnly);
+  renderList();
+});
+
+// Bookmark filter
+document.getElementById('bkFilter').addEventListener('click',()=>{
+  showBookmarked=!showBookmarked;
+  document.getElementById('bkFilter').classList.toggle('active',showBookmarked);
+  document.getElementById('bkFilter').textContent=showBookmarked?'★ Bookmarked':'☆ Bookmarked';
+  renderList();
+});
+
+// Sort
+document.getElementById('sortSel').addEventListener('change',e=>{
+  sortBy=e.target.value;
+  renderList();
+});
+
+// Search
+document.getElementById('searchBox').addEventListener('input',e=>{
+  searchQ=e.target.value.toLowerCase().trim();
+  renderList();
+});
+
+// Clear
+document.getElementById('clearBtn').addEventListener('click',()=>{
+  activeTier='all';noFeeOnly=false;showBookmarked=false;searchQ='';sortBy='deadline';
+  document.querySelectorAll('.tier-pill').forEach(b=>b.classList.remove('active'));
+  document.querySelector('[data-tier="all"]').classList.add('active');
+  document.getElementById('feeTrack').classList.remove('on');
+  document.getElementById('bkFilter').classList.remove('active');
+  document.getElementById('bkFilter').textContent='☆ Bookmarked';
+  document.getElementById('searchBox').value='';
+  document.getElementById('sortSel').value='deadline';
+  renderList();
+});
+
+renderStats();
+renderList();
+</script>
+</body>
+</html>
